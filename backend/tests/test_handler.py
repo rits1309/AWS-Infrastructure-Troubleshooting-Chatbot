@@ -135,3 +135,56 @@ def test_cognito_jwt_claims_extracted_correctly(mock_query):
     body = json.loads(response["body"])
     assert body["user"] == "devops-engineer@enterprise.internal"
     assert body["sessionId"] == "sess-cognito-789"
+
+
+def test_handler_create_and_approve_remediation_action():
+    """Verify Phase 9 remediation actions via API Gateway handler."""
+    # 1. Create Plan
+    create_event = {
+        "httpMethod": "POST",
+        "body": json.dumps({
+            "action": "create_remediation_plan",
+            "incidentType": "EKS_CRASHLOOP",
+            "targetResource": "deployment/web-api",
+            "recommendedAction": "Restart deployment",
+            "executableCommand": "kubectl rollout restart deployment/web-api -n production"
+        })
+    }
+    create_res = lambda_handler(create_event, None)
+    assert create_res["statusCode"] == 200
+    plan_body = json.loads(create_res["body"])
+    plan = plan_body["plan"]
+    assert plan["status"] == "PENDING_APPROVAL"
+
+    # 2. Approve Plan
+    approve_event = {
+        "httpMethod": "POST",
+        "body": json.dumps({
+            "action": "approve_remediation",
+            "planId": plan["planId"],
+            "approvalToken": plan["approvalToken"]
+        })
+    }
+    approve_res = lambda_handler(approve_event, None)
+    assert approve_res["statusCode"] == 200
+    approve_body = json.loads(approve_res["body"])
+    assert approve_body["status"] == "SUCCESS"
+    assert approve_body["plan"]["status"] == "EXECUTED"
+
+
+def test_handler_create_remediation_blocked_by_guardrail():
+    """Verify handler returns 400 when remediation command breaches guardrail."""
+    event = {
+        "httpMethod": "POST",
+        "body": json.dumps({
+            "action": "create_remediation_plan",
+            "incidentType": "DESTRUCTIVE",
+            "targetResource": "cluster",
+            "recommendedAction": "Delete all pods",
+            "executableCommand": "kubectl delete all --all"
+        })
+    }
+    res = lambda_handler(event, None)
+    assert res["statusCode"] == 400
+    body = json.loads(res["body"])
+    assert body["error"] == "GuardrailViolation"

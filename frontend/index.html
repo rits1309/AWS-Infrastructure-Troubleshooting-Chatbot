@@ -20,6 +20,13 @@
                     <div class="header-subtitle">AWS Infrastructure Troubleshooting • Powered by Amazon Bedrock</div>
                 </div>
             </div>
+
+            <!-- View Switcher Tabs (Phase 9) -->
+            <nav class="nav-tabs">
+                <button id="tab-chat" class="tab-btn active">Chat Assistant</button>
+                <button id="tab-dashboard" class="tab-btn">AIOps Dashboard <span class="badge-pulse">1</span></button>
+            </nav>
+
             <div class="header-actions">
                 <button id="btn-auth" class="btn-secondary auth-btn" title="Manage Cognito Authentication">
                     <span class="auth-icon">🔒</span>
@@ -33,50 +40,167 @@
             </div>
         </header>
 
-        <!-- Quick Starter Prompts -->
-        <div class="quick-prompts-bar">
-            <span class="prompt-chip" data-prompt="Why are my EKS pods stuck in Pending state?">EKS Pod Pending</span>
-            <span class="prompt-chip" data-prompt="How do I troubleshoot EKS CrashLoopBackOff with Exit Code 137?">CrashLoopBackOff (OOM)</span>
-            <span class="prompt-chip" data-prompt="Troubleshoot EKS ImagePullBackOff and ECR permissions.">ImagePullBackOff</span>
-            <span class="prompt-chip" data-prompt="What causes AWS IAM AccessDenied HTTP 403 errors?">IAM AccessDenied</span>
-            <span class="prompt-chip" data-prompt="Why is my EKS ALB Ingress returning HTTP 504 Gateway Timeout?">ALB Ingress 504</span>
+        <!-- Chat View Panel -->
+        <div id="view-chat" class="view-panel active">
+            <!-- Quick Starter Prompts -->
+            <div class="quick-prompts-bar">
+                <span class="prompt-chip" data-prompt="Why are my EKS pods stuck in Pending state?">EKS Pod Pending</span>
+                <span class="prompt-chip" data-prompt="How do I troubleshoot EKS CrashLoopBackOff with Exit Code 137?">CrashLoopBackOff (OOM)</span>
+                <span class="prompt-chip" data-prompt="Troubleshoot EKS ImagePullBackOff and ECR permissions.">ImagePullBackOff</span>
+                <span class="prompt-chip" data-prompt="What causes AWS IAM AccessDenied HTTP 403 errors?">IAM AccessDenied</span>
+                <span class="prompt-chip" data-prompt="Why is my EKS ALB Ingress returning HTTP 504 Gateway Timeout?">ALB Ingress 504</span>
+            </div>
+
+            <!-- Chat History Viewport -->
+            <main class="chat-viewport" id="chat-viewport">
+                <!-- Initial Welcome Message from Assistant -->
+                <div class="message-row assistant">
+                    <div class="avatar bot-avatar">AI</div>
+                    <div class="message-bubble">
+                        <p><strong>Hello! I am your CloudOps AI Assistant.</strong></p>
+                        <p>I help Cloud and DevOps engineers diagnose AWS and Kubernetes infrastructure incidents using grounded operational runbooks.</p>
+                        <p>Ask a question or pick one of the quick prompts above to get started.</p>
+                    </div>
+                </div>
+            </main>
+
+            <!-- Chat Input Bar -->
+            <footer class="chat-input-bar">
+                <div class="input-container">
+                    <textarea 
+                        id="user-input" 
+                        class="chat-input" 
+                        placeholder="Describe your AWS/EKS incident (e.g. Why are my pods in CrashLoopBackOff?)..." 
+                        rows="1" 
+                        maxlength="1000"></textarea>
+                    <button id="btn-send" class="btn-send">
+                        <span>Send</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                        </svg>
+                    </button>
+                </div>
+                <div class="input-meta">
+                    <span>Press <strong>Enter</strong> to send, <strong>Shift + Enter</strong> for a new line</span>
+                    <span id="char-counter">0 / 1000</span>
+                </div>
+            </footer>
         </div>
 
-        <!-- Chat History Viewport -->
-        <main class="chat-viewport" id="chat-viewport">
-            <!-- Initial Welcome Message from Assistant -->
-            <div class="message-row assistant">
-                <div class="avatar bot-avatar">AI</div>
-                <div class="message-bubble">
-                    <p><strong>Hello! I am your CloudOps AI Assistant.</strong></p>
-                    <p>I help Cloud and DevOps engineers diagnose AWS and Kubernetes infrastructure incidents using grounded operational runbooks.</p>
-                    <p>Ask a question or pick one of the quick prompts above to get started.</p>
+        <!-- AIOps Dashboard View Panel (Phase 9) -->
+        <div id="view-dashboard" class="view-panel hidden">
+            <div class="dashboard-container">
+                <!-- KPI Metrics Cards -->
+                <div class="dashboard-kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-label">Active CloudWatch Alarms</div>
+                        <div class="kpi-value text-red">1 <span class="kpi-sub">CRITICAL</span></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Avg Bedrock RCA Latency</div>
+                        <div class="kpi-value text-cyan">1.18s <span class="kpi-sub">Nova Lite</span></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Guardrail Defense Pass Rate</div>
+                        <div class="kpi-value text-green">100% <span class="kpi-sub">Zero Violations</span></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">HITL Remediations Applied</div>
+                        <div class="kpi-value text-amber" id="kpi-remediations-count">12 <span class="kpi-sub">Human Approved</span></div>
+                    </div>
+                </div>
+
+                <!-- Active Incident Remediation Card -->
+                <div class="incident-card">
+                    <div class="incident-header">
+                        <div class="incident-title-block">
+                            <span class="incident-badge badge-alarm">🚨 ALARM TRIGGERED</span>
+                            <h3 class="incident-name">eks-pod-crashloop-alarm</h3>
+                        </div>
+                        <span class="incident-time">Triggered 2m ago via EventBridge</span>
+                    </div>
+
+                    <div class="incident-body">
+                        <div class="incident-section">
+                            <div class="section-tag">AI ROOT CAUSE ANALYSIS (Amazon Bedrock)</div>
+                            <p class="rca-text">
+                                Pod <code>payment-processor-67f9b876-x8z2w</code> in namespace <code>production</code> failed with 
+                                <strong>Exit Code 137 (OOMKilled)</strong>. Memory consumption exceeded the configured 256Mi limit during batch transaction processing.
+                            </p>
+                        </div>
+
+                        <div class="incident-section">
+                            <div class="section-tag">PROPOSED REMEDIATION (Human-in-the-Loop Approval Required)</div>
+                            <div class="remediation-plan-box">
+                                <div class="plan-meta">
+                                    <span>Target: <strong>deployment/payment-processor</strong></span>
+                                    <span>Blast Radius: <strong class="text-green">LOW (Single Workload)</strong></span>
+                                    <span>Guardrail Status: <strong class="text-green">PASS (Allowlist Verified)</strong></span>
+                                </div>
+                                <div class="command-preview">
+                                    <code>kubectl set resources deployment/payment-processor --limits=memory=512Mi -n production</code>
+                                </div>
+                                <div class="approval-actions" id="approval-actions-box">
+                                    <button id="btn-approve-remediation" class="btn-approve">
+                                        <span>🛡️ Approve & Remediate (HITL)</span>
+                                    </button>
+                                    <span class="approval-ttl">Token valid for: <strong id="ttl-counter">13:42</strong></span>
+                                </div>
+                                <div id="remediation-success-banner" class="remediation-banner hidden">
+                                    <span class="banner-icon">✅</span>
+                                    <div>
+                                        <strong>Remediation Executed Successfully</strong>
+                                        <div class="banner-sub">Operator: <code id="banner-operator">operator@enterprise.internal</code> • SSM Command ID: <code>ssm-cmd-94f8102a</code></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent AIOps Audit Trail -->
+                <div class="audit-section">
+                    <h4 class="audit-title">AIOps Automated Incident Audit Trail</h4>
+                    <div class="audit-table-wrapper">
+                        <table class="audit-table">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Alarm / Incident</th>
+                                    <th>RCA Diagnosis</th>
+                                    <th>Remediation Status</th>
+                                    <th>Approver</th>
+                                </tr>
+                            </thead>
+                            <tbody id="audit-log-tbody">
+                                <tr>
+                                    <td>Today, 15:35:10</td>
+                                    <td><code>eks-pod-crashloop-alarm</code></td>
+                                    <td>OOMKilled Exit Code 137</td>
+                                    <td><span class="status-pill pill-pending" id="current-plan-pill">PENDING_APPROVAL</span></td>
+                                    <td>Awaiting Action</td>
+                                </tr>
+                                <tr>
+                                    <td>Today, 14:12:04</td>
+                                    <td><code>alb-504-timeout-alarm</code></td>
+                                    <td>Target group health check failure</td>
+                                    <td><span class="status-pill pill-success">EXECUTED</span></td>
+                                    <td>lead-sre@enterprise.internal</td>
+                                </tr>
+                                <tr>
+                                    <td>Today, 11:45:22</td>
+                                    <td><code>iam-access-denied-spike</code></td>
+                                    <td>Missing s3:GetObject on runbook bucket</td>
+                                    <td><span class="status-pill pill-success">EXECUTED</span></td>
+                                    <td>devops-oncall@enterprise.internal</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
-        </main>
-
-        <!-- Chat Input Bar -->
-        <footer class="chat-input-bar">
-            <div class="input-container">
-                <textarea 
-                    id="user-input" 
-                    class="chat-input" 
-                    placeholder="Describe your AWS/EKS incident (e.g. Why are my pods in CrashLoopBackOff?)..." 
-                    rows="1" 
-                    maxlength="1000"></textarea>
-                <button id="btn-send" class="btn-send">
-                    <span>Send</span>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="22" y1="2" x2="11" y2="13"></line>
-                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-                    </svg>
-                </button>
-            </div>
-            <div class="input-meta">
-                <span>Press <strong>Enter</strong> to send, <strong>Shift + Enter</strong> for a new line</span>
-                <span id="char-counter">0 / 1000</span>
-            </div>
-        </footer>
+        </div>
     </div>
 
     <!-- Cognito Authentication Modal (Phase 7) -->
