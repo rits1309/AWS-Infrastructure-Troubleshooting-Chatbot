@@ -45,3 +45,9 @@ variable "enable_auth" {
   type        = bool
   default     = true
 }
+
+variable "alert_email" {
+  description = "Optional email address for AIOps incident SNS notifications"
+  type        = string
+  default     = ""
+}
