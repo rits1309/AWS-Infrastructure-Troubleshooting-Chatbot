@@ -49,7 +49,15 @@ module "lambda" {
   depends_on = [module.iam]
 }
 
-# 3. API Gateway HTTP API Module
+# 3. Cognito User Pool & App Client Module (Phase 7)
+module "cognito" {
+  source = "../../modules/cognito"
+
+  project_name = var.project_name
+  environment  = var.environment
+}
+
+# 4. API Gateway HTTP API Module
 module "api_gateway" {
   source = "../../modules/api_gateway"
 
@@ -60,5 +68,9 @@ module "api_gateway" {
   rate_limit           = var.rate_limit
   burst_limit          = var.burst_limit
 
-  depends_on = [module.lambda]
+  enable_auth        = var.enable_auth
+  cognito_issuer_url = module.cognito.issuer_url
+  cognito_client_id  = module.cognito.client_id
+
+  depends_on = [module.lambda, module.cognito]
 }

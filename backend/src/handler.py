@@ -36,7 +36,18 @@ def lambda_handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     if http_method == "OPTIONS":
         return build_http_response(200, {"status": "ok"})
 
-    # 2. Parse request body
+    # 2. Extract authenticated caller context (Cognito JWT Authorizer)
+    jwt_claims = (
+        event.get("requestContext", {})
+        .get("authorizer", {})
+        .get("jwt", {})
+        .get("claims", {})
+    )
+    user_email = jwt_claims.get("email") or "anonymous-developer"
+    user_sub = jwt_claims.get("sub") or "local"
+    logger.info("Authenticated operator context: email=%s, sub=%s", user_email, user_sub)
+
+    # 3. Parse request body
     body_raw = event.get("body")
     if not body_raw:
         return build_http_response(400, {"error": "ValidationError", "message": "Missing request body."})
@@ -68,7 +79,8 @@ def lambda_handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         return build_http_response(200, {
             "answer": answer,
             "sessionId": returned_session_id,
-            "sources": formatted_sources
+            "sources": formatted_sources,
+            "user": user_email
         })
 
     except ValueError as ve:

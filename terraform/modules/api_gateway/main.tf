@@ -27,18 +27,35 @@ resource "aws_apigatewayv2_integration" "lambda_integration" {
   payload_format_version = "2.0"
 }
 
-# 3. Route: POST /chat
-resource "aws_apigatewayv2_route" "post_chat" {
-  api_id    = aws_apigatewayv2_api.http_api.id
-  route_key = "POST /chat"
-  target    = "integrations/${aws_apigatewayv2_integration.lambda_integration.id}"
+# 3. Cognito JWT Authorizer (Phase 7)
+resource "aws_apigatewayv2_authorizer" "jwt" {
+  count            = var.enable_auth ? 1 : 0
+  api_id           = aws_apigatewayv2_api.http_api.id
+  authorizer_type  = "JWT"
+  identity_sources = ["$request.header.Authorization"]
+  name             = "${var.project_name}-${var.environment}-jwt-authorizer"
+
+  jwt_configuration {
+    audience = [var.cognito_client_id]
+    issuer   = var.cognito_issuer_url
+  }
 }
 
-# 4. Route: OPTIONS /chat (CORS preflight)
+# 4. Route: POST /chat (Protected by Cognito JWT when enabled)
+resource "aws_apigatewayv2_route" "post_chat" {
+  api_id             = aws_apigatewayv2_api.http_api.id
+  route_key          = "POST /chat"
+  target             = "integrations/${aws_apigatewayv2_integration.lambda_integration.id}"
+  authorization_type = var.enable_auth ? "JWT" : "NONE"
+  authorizer_id      = var.enable_auth ? aws_apigatewayv2_authorizer.jwt[0].id : null
+}
+
+# 5. Route: OPTIONS /chat (CORS preflight - must remain unauthenticated)
 resource "aws_apigatewayv2_route" "options_chat" {
-  api_id    = aws_apigatewayv2_api.http_api.id
-  route_key = "OPTIONS /chat"
-  target    = "integrations/${aws_apigatewayv2_integration.lambda_integration.id}"
+  api_id             = aws_apigatewayv2_api.http_api.id
+  route_key          = "OPTIONS /chat"
+  target             = "integrations/${aws_apigatewayv2_integration.lambda_integration.id}"
+  authorization_type = "NONE"
 }
 
 # 5. Default stage with auto-deploy and throttling limits

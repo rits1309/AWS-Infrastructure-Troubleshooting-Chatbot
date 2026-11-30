@@ -12,5 +12,14 @@ const CONFIG = {
     ENABLE_OFFLINE_FALLBACK: true,
 
     // Maximum input length enforced by backend validator
-    MAX_MESSAGE_LENGTH: 1000
+    MAX_MESSAGE_LENGTH: 1000,
+
+    // Amazon Cognito Configuration (Phase 7)
+    COGNITO: {
+        REGION: "ap-south-1",
+        USER_POOL_ID: window.COGNITO_USER_POOL_ID || "",
+        CLIENT_ID: window.COGNITO_CLIENT_ID || "",
+        // Enable JWT Bearer token authentication
+        REQUIRE_AUTH: false
+    }
 };

@@ -102,3 +102,36 @@ def test_successful_query_flow(mock_query):
     assert len(body["sources"]) == 1
     assert body["sources"][0]["title"] == "Pod Pending"
     assert body["sources"][0]["location"] == "s3://cloudops-runbooks-713881796636/docs/eks/pod-pending.md"
+    assert body["user"] == "anonymous-developer"
+
+
+@patch("src.handler.kb_service.query")
+def test_cognito_jwt_claims_extracted_correctly(mock_query):
+    """Verify authenticated operator email and sub are extracted from API Gateway v2 JWT claims."""
+    mock_query.return_value = {
+        "answer": "Run kubectl get nodes.",
+        "sessionId": "sess-cognito-789",
+        "citations": []
+    }
+
+    event = {
+        "requestContext": {
+            "http": {"method": "POST"},
+            "authorizer": {
+                "jwt": {
+                    "claims": {
+                        "sub": "user-uuid-12345",
+                        "email": "devops-engineer@enterprise.internal",
+                        "cognito:groups": ["CloudOps-Engineers"]
+                    }
+                }
+            }
+        },
+        "body": json.dumps({"message": "Node NotReady troubleshooting"})
+    }
+
+    response = lambda_handler(event, None)
+    assert response["statusCode"] == 200
+    body = json.loads(response["body"])
+    assert body["user"] == "devops-engineer@enterprise.internal"
+    assert body["sessionId"] == "sess-cognito-789"

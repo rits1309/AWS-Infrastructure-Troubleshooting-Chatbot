@@ -39,3 +39,9 @@ variable "burst_limit" {
   type        = number
   default     = 10
 }
+
+variable "enable_auth" {
+  description = "Whether to enforce Cognito JWT authorization on /chat"
+  type        = bool
+  default     = true
+}

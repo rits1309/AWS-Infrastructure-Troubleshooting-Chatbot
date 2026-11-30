@@ -17,3 +17,18 @@ output "lambda_role_arn" {
   description = "ARN of the least-privilege IAM execution role"
   value       = module.iam.lambda_role_arn
 }
+
+output "cognito_user_pool_id" {
+  description = "ID of the Cognito User Pool for CloudOps authentication"
+  value       = module.cognito.user_pool_id
+}
+
+output "cognito_client_id" {
+  description = "App Client ID for browser frontend authentication"
+  value       = module.cognito.client_id
+}
+
+output "cognito_issuer_url" {
+  description = "OIDC Issuer URL for JWT validation"
+  value       = module.cognito.issuer_url
+}
