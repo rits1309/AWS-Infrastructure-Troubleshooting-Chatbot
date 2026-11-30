@@ -62,6 +62,7 @@ cloudops-ai-assistant/
 │   │   ├── __init__.py
 │   │   ├── handler.py                 # Lambda entrypoint & API Gateway event proxy
 │   │   ├── aiops_handler.py           # EventBridge CloudWatch Alarm RCA & SNS dispatcher (Phase 8)
+│   │   ├── remediation_service.py     # Human-in-the-Loop auto-remediation & safety guardrails (Phase 9)
 │   │   ├── validator.py               # Input validation & prompt injection sanitization
 │   │   ├── kb_service.py              # Bedrock Agent Runtime client (lazy-loaded)
 │   │   └── response_formatter.py      # Citation extractor & CORS HTTP response builder
@@ -69,6 +70,7 @@ cloudops-ai-assistant/
 │   │   ├── __init__.py
 │   │   ├── test_handler.py            # API Gateway event & HTTP status tests
 │   │   ├── test_aiops_handler.py      # EventBridge Alarm RCA & SNS unit tests (Phase 8)
+│   │   ├── test_remediation_service.py# HITL safety allowlists & approval unit tests (Phase 9)
 │   │   ├── test_kb_service.py         # Mocked Bedrock SDK & error handling tests
 │   │   ├── test_response_formatter.py # CORS framing & citation deduplication tests
 │   │   └── test_validator.py          # Boundary & prompt injection tests
@@ -120,7 +122,8 @@ cloudops-ai-assistant/
 | **Phase 5** | **Evaluation & Observability**<br>• 25-question incident evaluation benchmark & quality metrics<br>• 100% retrieval relevance, 95.5% groundedness, 100% prompt defense | ✅ **Completed** | [Eval Report](eval/eval_results.md) |
 | **Phase 6** | **Dual Evaluation Engine**<br>• Dual-mode runner (`--mode offline` vs `--mode live`)<br>• $0.00 CI/CD PR verification vs live Bedrock network latency & token cost | ✅ **Completed** | PR #2 Merged to `main` |
 | **Phase 7** | **Cognito Authentication & JWT Authorizer**<br>• Cognito User Pool & SPA App Client Terraform module<br>• API Gateway HTTP API v2 native JWT Authorizer on `POST /chat`<br>• Lambda claims extraction & frontend Bearer token authentication | ✅ **Completed** | PR #3 Merged to `main` |
-| **Phase 8** | **Event-Driven Proactive AIOps Pipeline**<br>• CloudWatch Alarm ➔ EventBridge Rule ➔ Diagnostic Lambda ➔ Bedrock RCA ➔ SNS Dispatch<br>• Automated root cause analysis & safe remediation commands delivered directly to on-call engineers<br>• 27 passing unit tests | ✅ **Completed** | `terraform/modules/incident_pipeline` & `backend/src/aiops_handler.py` |
+| **Phase 8** | **Event-Driven Proactive AIOps Pipeline**<br>• CloudWatch Alarm ➔ EventBridge Rule ➔ Diagnostic Lambda ➔ Bedrock RCA ➔ SNS Dispatch<br>• Automated root cause analysis & safe remediation commands delivered directly to on-call engineers<br>• 27 passing unit tests | ✅ **Completed** | PR #4 Merged to `main` |
+| **Phase 9** | **Human-in-the-Loop Auto-Remediation & Dashboard**<br>• Operator approval tokens with TTL & command safety allowlist guardrails<br>• Real-time AIOps Incident & Remediation Dashboard in web UI<br>• 36 passing unit tests (100% pass rate) | ✅ **Completed** | `remediation_service.py` & AIOps Dashboard |
 
 ---
 

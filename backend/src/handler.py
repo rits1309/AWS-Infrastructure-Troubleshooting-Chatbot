@@ -11,6 +11,19 @@ from src.validator import validate_chat_request
 from src.response_formatter import build_http_response, format_citations
 from src.kb_service import BedrockKBService
 
+try:
+    from src.remediation_service import (
+        create_remediation_plan,
+        approve_and_execute_plan,
+        list_active_plans
+    )
+except ImportError:
+    from remediation_service import (
+        create_remediation_plan,
+        approve_and_execute_plan,
+        list_active_plans
+    )
+
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)
 
@@ -57,7 +70,41 @@ def lambda_handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     except (json.JSONDecodeError, TypeError):
         return build_http_response(400, {"error": "ValidationError", "message": "Invalid JSON format in body."})
 
-    # 3. Validate input
+    # 4. Phase 9: Handle Remediation Actions & Safety Guardrails
+    action = body.get("action")
+    if action == "create_remediation_plan":
+        try:
+            plan = create_remediation_plan(
+                incident_type=body.get("incidentType", "MANUAL_INCIDENT"),
+                target_resource=body.get("targetResource", "deployment/workload"),
+                recommended_action=body.get("recommendedAction", "Restart workload"),
+                executable_command=body.get("executableCommand", ""),
+                operator=user_email
+            )
+            return build_http_response(200, {"status": "SUCCESS", "plan": plan})
+        except ValueError as ve:
+            return build_http_response(400, {"error": "GuardrailViolation", "message": str(ve)})
+
+    elif action == "approve_remediation":
+        plan_id = body.get("planId")
+        token = body.get("approvalToken")
+        if not plan_id or not token:
+            return build_http_response(400, {"error": "ValidationError", "message": "Missing planId or approvalToken."})
+        try:
+            result = approve_and_execute_plan(plan_id, token, user_email)
+            return build_http_response(200, result)
+        except PermissionError as pe:
+            return build_http_response(403, {"error": "Forbidden", "message": str(pe)})
+        except KeyError as ke:
+            return build_http_response(404, {"error": "NotFound", "message": str(ke)})
+        except ValueError as ve:
+            return build_http_response(400, {"error": "GuardrailViolation", "message": str(ve)})
+
+    elif action == "list_remediation_plans":
+        plans = list_active_plans()
+        return build_http_response(200, {"plans": plans})
+
+    # 5. Standard Troubleshooting Chat Input Validation
     is_valid, error_msg, validated_data = validate_chat_request(body)
     if not is_valid:
         return build_http_response(400, {"error": "ValidationError", "message": error_msg})
