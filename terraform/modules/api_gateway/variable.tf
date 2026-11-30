@@ -31,3 +31,21 @@ variable "burst_limit" {
   type        = number
   default     = 10
 }
+
+variable "enable_auth" {
+  description = "Whether to enforce Cognito JWT authorization on POST /chat"
+  type        = bool
+  default     = true
+}
+
+variable "cognito_issuer_url" {
+  description = "Issuer URL for Cognito User Pool OIDC"
+  type        = string
+  default     = ""
+}
+
+variable "cognito_client_id" {
+  description = "Client ID of the Cognito App Client"
+  type        = string
+  default     = ""
+}

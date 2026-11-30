@@ -90,11 +90,12 @@ cloudops-ai-assistant/
 │   └── modules/
 │       ├── iam/                       # Least-privilege Lambda execution role & policies
 │       ├── lambda/                    # Automated code zip packaging & Lambda function
-│       └── api_gateway/               # HTTP API (v2), POST /chat route, CORS & rate throttling
+│       ├── api_gateway/               # HTTP API (v2), POST /chat route, JWT Authorizer & CORS
+│       └── cognito/                   # Cognito User Pool, App Client & CloudOps-Engineers group
 │
 ├── eval/                              # Evaluation & Quality Assurance
 │   ├── test_dataset.json              # 25-scenario benchmark dataset
-│   ├── evaluate_retrieval.py          # Automated benchmark runner measuring accuracy, latency & cost
+│   ├── evaluate_retrieval.py          # Dual-mode benchmark runner (--mode offline | --mode live)
 │   └── eval_results.md                # Published benchmark metrics report
 │
 ├── .gitignore                         # Python, OS & Terraform ignore rules
@@ -110,10 +111,12 @@ cloudops-ai-assistant/
 | Milestone | Scope | Status | Evidence / Artifact |
 | :--- | :--- | :---: | :--- |
 | **Phase 1** | **Bedrock Knowledge Base & RAG Grounding**<br>• 7 operational runbooks<br>• S3 Ingestion & OpenSearch Serverless<br>• Nova Lite Inference Profile Integration | ✅ **Completed** | [Phase 1 Summary](PHASE_1_SUMMARY.md) & Screenshots |
-| **Phase 2** | **Serverless Python Backend**<br>• Modular Lambda handler (`handler.py`)<br>• Input validation & prompt injection sanitization<br>• Citation deduplication & CORS formatting<br>• 21 unit tests (100% offline verification) | ✅ **Completed** | Full test suite in `backend/tests/` |
+| **Phase 2** | **Serverless Python Backend**<br>• Modular Lambda handler (`handler.py`)<br>• Input validation & prompt injection sanitization<br>• Citation deduplication & CORS formatting<br>• 22 unit tests (100% offline verification) | ✅ **Completed** | Full test suite in `backend/tests/` |
 | **Phase 3** | **Infrastructure as Code (Terraform)**<br>• Modular IaC for IAM, Lambda packaging, and API Gateway<br>• Automated zip bundling, CORS & cost throttling safeguards | ✅ **Completed** | `terraform/` (Validated) |
 | **Phase 4** | **Frontend Web Interface**<br>• Responsive dark-mode DevOps UI with citation drawer & one-click command copy<br>• Session continuity & offline fallback simulation | ✅ **Completed** | `frontend/` (Verified) |
 | **Phase 5** | **Evaluation & Observability**<br>• 25-question incident evaluation benchmark & quality metrics<br>• 100% retrieval relevance, 95.5% groundedness, 100% prompt defense | ✅ **Completed** | [Eval Report](eval/eval_results.md) |
+| **Phase 6** | **Dual Evaluation Engine**<br>• Dual-mode runner (`--mode offline` vs `--mode live`)<br>• $0.00 CI/CD PR verification vs live Bedrock network latency & token cost | ✅ **Completed** | PR #2 Merged to `main` |
+| **Phase 7** | **Cognito Authentication & JWT Authorizer**<br>• Cognito User Pool & SPA App Client Terraform module<br>• API Gateway HTTP API v2 native JWT Authorizer on `POST /chat`<br>• Lambda claims extraction & frontend Bearer token authentication | ✅ **Completed** | `terraform/modules/cognito` & Frontend Auth Modal |
 
 ---
 

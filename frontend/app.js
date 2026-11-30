@@ -12,8 +12,89 @@ document.addEventListener("DOMContentLoaded", () => {
     const promptChips = document.querySelectorAll(".prompt-chip");
     const connectionStatus = document.getElementById("connection-status");
 
-    // Session State
+    // Phase 7: Cognito Auth UI Elements
+    const btnAuth = document.getElementById("btn-auth");
+    const authStatusLabel = document.getElementById("auth-status-label");
+    const authModal = document.getElementById("auth-modal");
+    const btnCloseModal = document.getElementById("btn-close-modal");
+    const authEmail = document.getElementById("auth-email");
+    const authJwtToken = document.getElementById("auth-jwt-token");
+    const btnGenDemoToken = document.getElementById("btn-gen-demo-token");
+    const btnSaveAuth = document.getElementById("btn-save-auth");
+    const btnClearAuth = document.getElementById("btn-clear-auth");
+
+    // Session State & Auth State
     let currentSessionId = generateSessionId();
+    updateAuthUI();
+
+    function updateAuthUI() {
+        const savedToken = sessionStorage.getItem("cloudops_jwt");
+        const savedUser = sessionStorage.getItem("cloudops_user");
+        if (savedToken && btnAuth) {
+            btnAuth.classList.add("authenticated");
+            authStatusLabel.textContent = savedUser ? savedUser.split("@")[0] : "Authenticated";
+            btnAuth.title = `Signed in as ${savedUser || "operator"}`;
+        } else if (btnAuth) {
+            btnAuth.classList.remove("authenticated");
+            authStatusLabel.textContent = "Sign In (Cognito)";
+            btnAuth.title = "Manage Cognito Authentication";
+        }
+    }
+
+    if (btnAuth) {
+        btnAuth.addEventListener("click", () => {
+            authEmail.value = sessionStorage.getItem("cloudops_user") || "";
+            authJwtToken.value = sessionStorage.getItem("cloudops_jwt") || "";
+            authModal.classList.remove("hidden");
+        });
+    }
+
+    if (btnCloseModal) {
+        btnCloseModal.addEventListener("click", () => {
+            authModal.classList.add("hidden");
+        });
+    }
+
+    if (btnSaveAuth) {
+        btnSaveAuth.addEventListener("click", () => {
+            const token = authJwtToken.value.trim();
+            const email = authEmail.value.trim() || "devops-engineer@enterprise.internal";
+            if (token) {
+                sessionStorage.setItem("cloudops_jwt", token);
+                sessionStorage.setItem("cloudops_user", email);
+            }
+            updateAuthUI();
+            authModal.classList.add("hidden");
+        });
+    }
+
+    if (btnClearAuth) {
+        btnClearAuth.addEventListener("click", () => {
+            sessionStorage.removeItem("cloudops_jwt");
+            sessionStorage.removeItem("cloudops_user");
+            authEmail.value = "";
+            authJwtToken.value = "";
+            updateAuthUI();
+            authModal.classList.add("hidden");
+        });
+    }
+
+    if (btnGenDemoToken) {
+        btnGenDemoToken.addEventListener("click", () => {
+            const email = authEmail.value.trim() || "devops-engineer@enterprise.internal";
+            // Create a mock simulated JWT with standard headers and claims for dev/offline testing
+            const header = btoa(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+            const payload = btoa(JSON.stringify({
+                sub: "usr-devops-" + Math.floor(Math.random() * 10000),
+                email: email,
+                "cognito:groups": ["CloudOps-Engineers"],
+                exp: Math.floor(Date.now() / 1000) + 3600
+            }));
+            const signature = btoa("mock-signature-cloudops");
+            authJwtToken.value = `${header}.${payload}.${signature}`;
+            authEmail.value = email;
+        });
+    }
 
     // --------------------------------------------------------------------------
     // Event Listeners
@@ -113,11 +194,18 @@ document.addEventListener("DOMContentLoaded", () => {
         scrollToBottom();
 
         try {
+            const requestHeaders = {
+                "Content-Type": "application/json"
+            };
+
+            const savedJwt = sessionStorage.getItem("cloudops_jwt");
+            if (savedJwt) {
+                requestHeaders["Authorization"] = `Bearer ${savedJwt}`;
+            }
+
             const response = await fetch(CONFIG.API_URL, {
                 method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
+                headers: requestHeaders,
                 body: jsonStringifySafe({
                     message: text,
                     sessionId: currentSessionId
@@ -127,6 +215,10 @@ document.addEventListener("DOMContentLoaded", () => {
             removeTypingIndicator(typingElem);
 
             if (!response.ok) {
+                if (response.status === 401) {
+                    appendErrorMessage("HTTP 401 Unauthorized: Valid Cognito JWT Bearer token required. Click 'Sign In (Cognito)' in the top header to authenticate.");
+                    return;
+                }
                 const errorData = await response.json().catch(() => ({}));
                 const errMessage = errorData.message || `Server returned status ${response.status}`;
                 appendErrorMessage(`API Error: ${errMessage}`);
