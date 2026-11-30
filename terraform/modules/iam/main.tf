@@ -58,6 +58,16 @@ data "aws_iam_policy_document" "lambda_permissions" {
     ]
     resources = ["*"]
   }
+
+  # SNS Publish permissions for AIOps proactive incident alerts (Phase 8)
+  statement {
+    sid    = "AllowSNSPublishAlerts"
+    effect = "Allow"
+    actions = [
+      "sns:Publish"
+    ]
+    resources = ["arn:aws:sns:*:*:*"]
+  }
 }
 
 # 4. Attach inline policy to the role

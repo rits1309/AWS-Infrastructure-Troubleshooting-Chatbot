@@ -74,3 +74,20 @@ module "api_gateway" {
 
   depends_on = [module.lambda, module.cognito]
 }
+
+# 5. AIOps Event-Driven Incident Pipeline Module (Phase 8)
+module "incident_pipeline" {
+  source = "../../modules/incident_pipeline"
+
+  project_name      = var.project_name
+  environment       = var.environment
+  aws_region        = var.aws_region
+  lambda_role_arn   = module.iam.lambda_role_arn
+  lambda_zip_path   = module.lambda.zip_output_path
+  lambda_zip_hash   = module.lambda.zip_output_base64sha256
+  knowledge_base_id = var.knowledge_base_id
+  bedrock_model_arn = var.bedrock_model_arn
+  alert_email       = var.alert_email
+
+  depends_on = [module.iam, module.lambda]
+}
