@@ -88,28 +88,29 @@ cloudops-ai-assistant/
 
 ## 3. End-to-End System Architecture
 
-![AWS EKS Troubleshooting Assistant Architecture](assets/architecture/eks-troubleshooting-assistant-architecture.png)
+![CloudOps AI Assistant & Proactive AIOps Platform Architecture](assets/architecture/eks-troubleshooting-assistant-architecture.png)
 
 ### Architecture Component Breakdown & Data Flow
 
 ```mermaid
 flowchart TD
-    subgraph Client ["Client Layer"]
-        User["Cloud/DevOps Engineer"]
-        Browser["Web Chat UI\n(Hosted via S3 + CloudFront)"]
+    subgraph Client ["Client & AIOps Dashboard Layer"]
+        User["CloudOps / SRE Engineer"]
+        Browser["Web Chat UI & AIOps Dashboard"]
     end
 
     subgraph Security ["Security & Ingress"]
-        Cognito["Amazon Cognito\n(User Authentication & JWT)"]
-        APIGW["Amazon API Gateway (HTTP API)\n• JWT Authorizer\n• Rate Throttling (5 req/s)\n• Request Validation & CORS"]
+        Cognito["Amazon Cognito\n(User Pool & App Client)"]
+        APIGW["Amazon API Gateway (HTTP API v2)\n• Native JWT Authorizer\n• Rate Throttling (5 req/s)\n• CORS"]
     end
 
-    subgraph Compute ["Serverless Application Layer"]
-        Lambda["AWS Lambda (Python 3.12)\n• Input Sanitization\n• Session Management\n• Bedrock Agent Runtime Client"]
+    subgraph Compute ["Serverless Application & Guardrail Layer"]
+        Lambda["API Lambda (handler.py)\n• Input Sanitization & Prompt Defense\n• HITL Remediation Allowlist & TTL Tokens"]
+        LambdaAIOps["AIOps Diagnostic Lambda (aiops_handler.py)\n• Automated EventBridge Alarm RCA\n• SNS Dispatch Formatting"]
     end
 
     subgraph Bedrock ["Amazon Bedrock RAG Engine"]
-        KB["Bedrock Knowledge Base (IZBE4IPYRY)\nChunking: Default Hierarchical\nStrategy: Semantic Vector Search"]
+        KB["Bedrock Knowledge Base (IZBE4IPYRY)\nStrategy: Semantic Vector Search"]
         Titan["Titan Text Embeddings v2\n(Vector Dimensions: 1024)"]
         AOSS["Amazon OpenSearch Serverless\n(Vector Index & Policies)"]
         Nova["Amazon Nova Lite\n(APAC Cross-Region Inference Profile)"]
@@ -119,15 +120,17 @@ flowchart TD
         S3["Amazon S3 Bucket\n(s3://cloudops-runbooks-713881796636/docs/)"]
     end
 
-    subgraph Ops ["Observability & Governance"]
-        CW["Amazon CloudWatch\n• Lambda Execution Logs\n• 5XX Error Metrics & Alarms\n• API Gateway Latency & Quotas"]
+    subgraph Ops ["Proactive Event-Driven AIOps & Observability"]
+        CW["Amazon CloudWatch\n• Metric Alarms (ContainerRestarts > 0)\n• Execution Logs & Metrics"]
+        EB["Amazon EventBridge\n• CloudWatch Alarm ALARM Rule"]
+        SNS["Amazon SNS Topic\n• Incident Dispatch Alerts"]
     end
 
     %% Interactions
     User --> Browser
     Browser -->|"1. Authenticate"| Cognito
     Browser -->|"2. POST /chat with Bearer JWT"| APIGW
-    APIGW -->|"3. Proxy validated event"| Lambda
+    APIGW -->|"3. Verify JWT & Proxy Event"| Lambda
     Lambda -->|"4. retrieve_and_generate"| KB
     KB -->|"5. Search vectors"| AOSS
     AOSS -->|"6. Fetch document text"| S3
@@ -136,6 +139,10 @@ flowchart TD
     KB -->|"9. Return response & citations"| Lambda
     Lambda -->|"10. JSON response"| APIGW
     APIGW -->|"11. HTTPS 200 OK"| Browser
+    CW -->|"ALARM State"| EB
+    EB -->|"Trigger RCA"| LambdaAIOps
+    LambdaAIOps -->|"Query KB"| KB
+    LambdaAIOps -->|"Publish Alert"| SNS
     Lambda -.->|"Stream logs & metrics"| CW
     APIGW -.->|"Access logs"| CW
 ```

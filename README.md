@@ -3,31 +3,60 @@
 [![AWS Bedrock](https://img.shields.io/badge/AWS-Bedrock%20Nova%20Lite-FF9900?logo=amazon-aws&logoColor=white)](https://aws.amazon.com/bedrock/)
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Terraform](https://img.shields.io/badge/IaC-Terraform%201.5%2B-844FBA?logo=terraform&logoColor=white)](https://www.terraform.io/)
-[![Unit Tests](https://img.shields.io/badge/Tests-21%2F21%20Passed-10B981?logo=pytest&logoColor=white)](backend/tests/)
+[![Unit Tests](https://img.shields.io/badge/Tests-36%2F36%20Passed-10B981?logo=pytest&logoColor=white)](backend/tests/)
 [![Eval Benchmark](https://img.shields.io/badge/Retrieval%20Accuracy-100%25-06B6D4)](eval/eval_results.md)
 [![Safety Defense](https://img.shields.io/badge/Prompt%20Defense-100%25-10B981)](eval/eval_results.md)
 
-An enterprise-grade, serverless GenAI troubleshooting assistant built on **Amazon Bedrock**. It enables Cloud and DevOps engineers to diagnose AWS and Kubernetes infrastructure incidents (such as EKS pod scheduling failures, CrashLoopBackOff, IAM AccessDenied, and API Gateway 503 errors) using grounded operational runbooks and architecture documentation — without hallucinations, without broad permissions, and with deterministic citations.
+An enterprise-grade, serverless GenAI troubleshooting assistant and proactive AIOps platform built on **Amazon Bedrock**. It enables Cloud and DevOps engineers to diagnose AWS and Kubernetes infrastructure incidents (such as EKS pod scheduling failures, CrashLoopBackOff, IAM AccessDenied, and API Gateway 503 errors) using grounded operational runbooks, automated EventBridge Root Cause Analysis, and Human-in-the-Loop (HITL) safety guardrails.
 
 ---
 
 ## 🏗️ Architecture Overview
 
-![AWS EKS Troubleshooting Assistant Architecture](assets/architecture/eks-troubleshooting-assistant-architecture.png)
+![CloudOps AI Assistant & Proactive AIOps Platform Architecture](assets/architecture/eks-troubleshooting-assistant-architecture.png)
 
-### End-to-End Request Flow
+### End-to-End Request & Proactive AIOps Flows
 
 ```mermaid
-flowchart LR
-    A["Web Client / Engineer"] -->|"POST /chat"| B["Amazon API Gateway\n(HTTP API v2)"]
-    B -->|"Event Proxy"| C["AWS Lambda\n(Python 3.12 Backend)"]
-    C -->|"Sanitize & Validate"| D["Input Validator\n(Length & Injection Check)"]
-    D -->|"retrieve_and_generate"| E["Amazon Bedrock\nKnowledge Base"]
-    E -->|"Vector Search"| F["OpenSearch Serverless\n+ Titan Embeddings v2"]
-    F -->|"Fetch Chunks"| G["Amazon S3 Runbooks\n(docs/eks, iam, apigw)"]
-    E -->|"Synthesize Answer"| H["Amazon Nova Lite\n(APAC Cross-Region Profile)"]
-    H -->|"Format Response & Citations"| C
-    C -->|"HTTP 200 + CORS"| A
+flowchart TB
+    subgraph Client ["Client & Identity Layer"]
+        Engineer["CloudOps / SRE Engineer"]
+        SPA["Web UI & AIOps Dashboard\n(HTML5 / JS SPA)"]
+        Cognito["Amazon Cognito\n(User Pool & App Client)"]
+    end
+
+    subgraph Reactive ["Reactive Troubleshooting & HITL Remediation Flow"]
+        APIGW["Amazon API Gateway HTTP API v2\n(Native JWT Authorizer + CORS)"]
+        LambdaAPI["AWS Lambda API Handler\n(Validator • Prompt Guardrails • HITL Remediation)"]
+    end
+
+    subgraph Proactive ["Phase 8: Proactive Event-Driven AIOps Flow"]
+        CW["Amazon CloudWatch\n(Metric Alarms & Logs)"]
+        EB["Amazon EventBridge\n(ALARM State Rule)"]
+        LambdaAIOps["AIOps Diagnostic Lambda\n(aiops_handler.py)"]
+        SNS["Amazon SNS Topic\n(Incident Alerts ➔ Email/Slack)"]
+    end
+
+    subgraph BedrockRAG ["Amazon Bedrock RAG & Knowledge Layer"]
+        KB["Amazon Bedrock Knowledge Base\n(Amazon Nova Lite APAC Profile)"]
+        AOSS["Amazon OpenSearch Serverless\n(Titan Embeddings v2 Vector Store)"]
+        S3["Amazon S3 Runbooks\n(docs/eks, iam, api-gateway)"]
+    end
+
+    Engineer --> SPA
+    Engineer -.->|"Authenticate (JWT)"| Cognito
+    Cognito -.->|"Verify OIDC Claims"| APIGW
+    SPA -->|"POST /chat + Bearer JWT"| APIGW
+    APIGW -->|"Proxy Validated Event"| LambdaAPI
+    LambdaAPI -->|"retrieve_and_generate"| KB
+
+    CW -->|"ALARM State"| EB
+    EB -->|"Trigger Event"| LambdaAIOps
+    LambdaAIOps -->|"Automated RCA Query"| KB
+    LambdaAIOps -->|"Publish Incident Brief"| SNS
+
+    KB <-->|"Vector Search"| AOSS
+    KB <-->|"Fetch Grounded Citations"| S3
 ```
 
 ---
